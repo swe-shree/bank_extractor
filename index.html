@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bank Statement Extractor</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 500px;
+      margin: 80px auto;
+      padding: 0 20px;
+      background: #f5f5f5;
+    }
+
+    h2 { margin-bottom: 6px; }
+
+    p {
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+
+    .box {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 28px;
+    }
+
+    input[type="file"] {
+      display: block;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    button:hover { background: #1d4ed8; }
+    button:disabled { background: #93c5fd; cursor: not-allowed; }
+
+    #status {
+      margin-top: 20px;
+      font-size: 14px;
+    }
+
+    .error { color: #dc2626; }
+    .success { color: #16a34a; }
+
+    .links {
+      display: flex;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .links a {
+      padding: 8px 16px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 13px;
+      border: 1px solid #ddd;
+      color: #333;
+    }
+
+    .links a:hover { background: #f5f5f5; }
+  </style>
+</head>
+<body>
+
+  <h2>Bank Statement Extractor</h2>
+  <p>Upload a PDF bank statement to get a CSV and Excel file.</p>
+
+  <div class="box">
+    <input type="file" id="fileInput" accept=".pdf" />
+    <button id="uploadBtn" onclick="uploadFile()">Upload</button>
+    <div id="status"></div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const status    = document.getElementById('status');
+
+    async function uploadFile() {
+      const file = fileInput.files[0];
+
+      if (!file) {
+        status.innerHTML = '<span class="error">Please select a file first.</span>';
+        return;
+      }
+
+      if (!file.name.toLowerCase().endsWith('.pdf')) {
+        status.innerHTML = '<span class="error">Only PDF files are allowed.</span>';
+        return;
+      }
+
+      if (file.size > 10 * 1024 * 1024) {
+        status.innerHTML = '<span class="error">File too large. Max size is 10 MB.</span>';
+        return;
+      }
+
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = 'Processing...';
+      status.innerHTML = '';
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      try {
+        const res  = await fetch('/upload', { method: 'POST', body: formData });
+        const data = await res.json();
+
+        if (!res.ok) {
+          status.innerHTML = `<span class="error">Error: ${data.detail || 'Upload failed.'}</span>`;
+          return;
+        }
+
+        status.innerHTML = `
+          <span class="success">${data.row_count} transactions found.</span>
+          <div class="links">
+            <a href="${data.download_csv}">Download CSV</a>
+            <a href="${data.download_excel}">Download Excel</a>
+          </div>`;
+
+      } catch (err) {
+        status.innerHTML = '<span class="error">Network error. Please try again.</span>';
+      } finally {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = 'Upload';
+      }
+    }
+  </script>
+
+</body>
+</html>
